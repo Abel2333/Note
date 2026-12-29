@@ -188,6 +188,18 @@ make help
 
 ## Writing Notes
 
+### Note Writing Standard
+
+Apply this standard to new notes and sections being substantially revised. Leave unrelated legacy sections alone.
+
+- **Make the outline searchable.** Use a subject as the document title, optionally followed by a descriptive subtitle. Use concise academic noun phrases for headings: `=` for a topic, `==` for a concept, theorem or method, and `===` for a distinct derivation or example. Do not skip levels or add a heading for every paragraph. Let the shared template number sections.
+- **Use Title Case for English titles at every level.** Capitalize the first and last words, the first word after a colon, and major words (including both parts of `Finite-Sample`). Lowercase articles, coordinating conjunctions and short prepositions such as *of*, *in*, *to* and *for* elsewhere. Preserve proper names, mathematical notation and established forms such as `MoE` and `i.i.d.`.
+- **Teach through the prose.** Prefer `Sampling Distributions` over `How often would each estimate occur?` in the outline. Ask the question in the opening paragraph, use a concrete example to motivate it, then introduce the terminology and notation. Keep proof steps and context-dependent numbers out of headings unless they identify the subject.
+- **Make arguments checkable.** State assumptions before using a theorem. Explain the key transitions, distinguish exact claims from approximations, and give a counterexample when a condition matters. Label proof sketches and cite results used without proof. Link to the full argument rather than maintaining two copies.
+- **Review the rendered note.** Read the contents page on its own: can a returning reader find each central concept? Check heading hierarchy, page headers, formulas, captions, references and links. Use the shared `conf` template and the [citation rules](#citations) below.
+
+For a worked example, see [Estimation Theory](notes/Mathematics/Statistics/Estimation_Theory.typ).
+
 ### Creating a New Note
 
 1. Choose the appropriate directory under `notes/`
@@ -235,7 +247,7 @@ The source reports this result @key.
 
 ### Writing Style Guide
 
-Refer to `guides/Expression.typ` for a comprehensive guide on writing mathematical expressions in English with proper academic conventions.
+See the [Note Writing Standard](#note-writing-standard) for structure and headings. [Expression.typ](guides/Expression.typ) covers English phrasing for mathematical arguments.
 
 ## Current Notes
 
