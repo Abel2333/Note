@@ -1,430 +1,330 @@
-#import "/templates/lib.typ": EE, LL, RR, conf, definition, note, theorem
-
-#let grad = $nabla_theta$
-#let hess = $nabla_theta^2$
-
-// Set Metadata
-#set document(
-  title: "Likelihood: Theory, Estimation, and Properties",
-  author: "Abel Zhan",
-)
-
-// Apply Template
+#import "/templates/lib.typ": conf, EE
+#set document(title: "Likelihood: Theory, Estimation, and Properties", author: "Abel Zhan")
 #show: conf
 
-= The Fundamental Definition
+= Fundamentals of Likelihood
 
-#definition(title: "The Likelihood Function")[
-  Let $X$ be a random variable with a probability density function (PDF) or probability mass function (PMF) denoted by $f(x|theta)$,
-  where $theta$ is a vector of parameters.
-  Given a set of observed data $x=(x_1, x_2, dots.c, x_N)$,
-  the *likelihood function* $L(theta | x)$ is defined as:
-  $ L(theta | x) = f(x | theta) $
-  When viewed as a function of $theta$ for a fixed $x$, $L(theta | x)$ represents how "likely" different parameter values are to have generated the observed data.
-]
+Eight successes in ten independent trials are compatible with many success
+probabilities. Which values of $p$ does this sample support most strongly?
+How much less support is there for a fair coin? The first question leads to
+estimation, the second to likelihood ratios. Neither asks for the probability
+that a parameter value is true.
 
-== Explanation and Significance
+We assume basic mass functions, densities and differentiation. For the
+sampling distribution of an estimator and ways of comparing two rules, see
+#link("Estimation_Theory.pdf")[Estimation Theory]. The general likelihood
+and inference framework follows @casella2002, Chapters 7 to 10.
 
-- *Fixed and Variable:* In probability, we fixed $theta$ and vary $x$ to predict outcomes.
-  In likelihood, we *fix the observed data* x and vary $theta$ to estimate the underlying process.
-- *Not a Probability Distribution:* Crucially, $L(theta|x)$ is *not* a probability distribution over $theta$.
-  The area under the likelihood curve $integral L(theta|x)d theta$ does not necessarily equal 1,
-  and the function does not obey the axioms of probability.
+== Likelihood Function
 
-= Principle of Maximum Likelihood Estimation (MLE)
+Let $f_theta$ denote a mass function or a density with respect to a common
+reference measure. For an independent identically distributed sample with
+observed values $x=(x_1,dots,x_n)$, the likelihood is
 
-#theorem(title: "The MLE Principle")[
-  The *Maximum Likelihood Estimation* of $theta$, denoted as $hat(theta)_"MLE"$,
-  is the value that maximizes the likelihood function:
+$ L_n(theta;x)=product_(i=1)^n f_theta(x_i). $
 
-  $ hat(theta)_"MLE" = limits(arg max)_(theta in Theta) L(theta | x) $
+Without independence use the joint density, not a product of marginals.
 
-  Intuitively, it is the parameter value that makes the observed data "most probable."
-]
+== Likelihood and Probability
+For fixed $theta$ the joint law describes repeated samples. For fixed $x$
+the same expression compares candidate parameters. It need not integrate
+to one over $theta$. For continuous data we compare densities: a single
+exact sample typically has probability zero under every candidate.
 
-We use the MLE to estimate the parameter(s) in a given model with a fixed sampling dataset.
-Within this framework, the resulting model maximizes the probability of the observed data,
-providing the power to *generalize* to *unseen data*.
+For the observed sequence, $L_n(p)=p^8(1-p)^2$. Recording only the count
+multiplies this by $binom(10,8)$, independent of $p$. This changes neither
+the maximizer nor the ratio
 
-== The Log-Likelihood Transformation
+$ frac(L_n(0.8),L_n(0.5)) = frac(0.8^8 dot 0.2^2,0.5^10) approx 6.87. $
 
-#theorem(title: "Log-Likelihood Function")[
-  For computational convenience and numerical stability, we define the *log-likelihood* $ell(theta)$ as:
-  $ ell(theta) = ln L(theta) $
+This ratio measures relative support, not posterior odds. Comparing different
+models requires a common data representation and consistent normalizations.
 
-  Since the logarithm is a monotonically increasing function, we have:
-  $ arg max L(theta) = arg max ell(theta) $
-]
+== Maximum Likelihood Estimation
 
-=== Why Use Log-Likelihood
+A maximum likelihood estimate (MLE) is any $hat(theta)$ attaining the
+supremum over the allowed parameter set $Theta$. It may not exist or be
+unique. A candidate must be compared with all other allowed parameters,
+including any endpoints in the model.
 
-+ *From Product to Sum:* For i.i.d. samples, $L(theta)=product f(x_i∣theta)$.
-  The log transformation converts this into $ell(theta)=sum ln f(x_i∣theta)$,
-  which is much easier to differentiate.
-+ *Numerical Stability:* Multiplying many small probabilities (e.g., $10^(-3) times 10^(-3) times dots.c$) can lead to arithmetic underflow in computers.
-  Summing their logarithms avoids this.
-+ *Asymptotic Normality:* Under certain regularity conditions,
-  the log-likelihood function behaves like a quadratic surface near its peak,
-  which relates to the *Fisher Information*.
+== Log-Likelihood Function
 
-== MLE for Discrete Distributions
-In discrete cases, we maximize the Probability Mass Function (PMF).
+Since the logarithm is strictly increasing, with $ln 0=-infinity$,
 
-=== Bernoulli Distribution
-Used for a single trial with two outcomes (0 or 1).
+$ ell_n(theta)=ln L_n(theta)=sum_(i=1)^n ln f_theta(x_i), quad
+  hat(theta) in limits(arg max)_(theta in Theta) ell_n(theta). $
 
-*PMF:* $f(x|p) = p^x (1-p)^(1-x)$ for $x in {0,1}$.
+Summing log densities avoids multiplying tiny probabilities and makes
+independent contributions easy to differentiate. For a scalar parameter,
+the *score* is $U_n(theta)=ell_n'(theta)$. A differentiable interior maximum
+has zero score. A zero score is only a candidate: check curvature, boundaries,
+constraints and other maxima. Good in-sample fit alone does not ensure good
+predictions on new data.
 
-*Likelihood:* For $N$ samples, let $k = sum x_i$ be the number of successes.
-We obtain:
-$ L(p) = product_(i=1)^N p^(x_i) (1-p)^(1-x_i) = p^k (1-p)^(N-k) $.
+= Maximum Likelihood Estimation for Common Distributions
 
+== Bernoulli Distribution
 
-And *Log-Likelihood:*
-$ ell(p) = k ln p + (N-k) ln (1-p) $.
+For $x in {0,1}$ the mass is $p^x(1-p)^(1-x)$. Write $k=sum_i x_i$.
+For $0<p<1$,
 
-Setting $(partial ell) / (partial p) = k/p - (N-k)/(1-p) = 0$ yields:
-$ hat(p) = k / N $
+$ ell_n(p)=k ln p+(n-k)ln(1-p), quad U_n(p)=k/p-(n-k)/(1-p). $
 
-=== Poisson Distribution
-Used for modeling the number of events occurring within a fixed interval.
+When $0<k<n$, the score vanishes at $hat(p)=k/n$ and the second derivative
+$-k/p^2-(n-k)/(1-p)^2$ is negative. For $k=0$ or $k=n$ the likelihood is
+monotone. The endpoint estimate exists on $[0,1]$ but not on $(0,1)$.
+The sample with eight successes therefore gives $hat(p)=0.8$.
 
-*PMF:* $f(x | lambda) = (lambda^x e^(-lambda)) / (x!)$
+== Poisson Distribution
 
-In terms of the definition, *Likelihood* is
-$ L(lambda) = product_(i=1)^N (lambda^x_i e^(-lambda)) / (x_i !) $
-, and *Log-Likelihood:*
+For nonnegative integer $x$ and $lambda>0$, the mass is
+$exp(-lambda) lambda^x / (x!)$. With equal unit exposures,
 
-$
-  ell(lambda) = sum_(i=1)^N (x_i ln lambda - lambda - ln x_i !) = (ln lambda) sum x_i - N lambda - sum ln x_i !
-$
+$ ell_n(lambda) &= (sum_i x_i) ln lambda-n lambda-sum_i ln(x_i!), \
+  U_n(lambda) &= frac(sum_i x_i,lambda)-n. $
 
-Setting $(partial ell) / (partial p) = (sum x_i) / lambda -N = 0$ yields:
+For a positive total, the score changes from positive to negative at
+$hat(lambda)=overline(x)$. For an all-zero sample the supremum occurs as
+$lambda$ decreases to zero; the degenerate Poisson law at zero attains it
+if included in the model.
 
-$ hat(lambda) = 1/N sum_(i=1)^N x_i = overline(x) $
+== Normal Distribution
 
-#note[
-  Note that the MLE for the variance $hat(sigma)^2 = 1/N sum (x_i - overline(x))^2$ is a *biased estimator*.
-  In descriptive statistics, we often use $N-1$ as the denominator (Bessel's correction) to obtain an *unbiased* estimate of the population variance.
-  However, the MLE procedure strictly yields $1/N$.
-]
+For independent normal data, use $v=sigma^2>0$ as the variance parameter:
 
-== MLE for Continuous Distributions
-In continuous cases, we maximize the Probability Density Function (PDF).
+$ ell_n(mu,v)=-n/2 ln(2 pi v)-frac(1,2v) sum_i (x_i-mu)^2. $
 
-=== Gaussian Distribution
-The most fundamental distribution in statistics.
+For any fixed $v$, the derivative in $mu$ is $frac(n(overline(x)-mu),v)$.
+The unique maximum is at $hat(mu)=overline(x)$. Put
+$Q=sum_i(x_i-overline(x))^2$. Substitution gives the profile derivative
 
-*PDF:* $f(x | mu, sigma^2) = frac(1, sqrt(2 pi sigma^2)) exp(- frac((x - mu)^2, 2 sigma^2))$
+$ frac(d,d v) ell_n(overline(x),v)=-n/(2v)+Q/(2v^2). $
 
-*Log-Likelihood:*
-$
-  ell(mu, sigma^2) = - N / 2 ln(2 pi) - N/2 ln(sigma^2) - frac(1, 2 sigma^2) sum_(i=1)^N (x_i - mu)^2
-$
+If $Q>0$ this changes sign at $hat(v)=Q/n$. If $Q=0$, the likelihood
+is unbounded as $v$ decreases to zero. Under repeated sampling
+$EE Q=(n-1)v$. For $n>=2$, dividing by $n-1$ removes the bias but does
+not maximize this likelihood. #link("Estimation_Theory.pdf")[Estimation Theory] compares the
+two rules under squared error.
 
-*MLE for $mu$:* $(partial ell) / (partial mu) = 1/sigma^2 sum (x_i - mu) = 0$ yields $ hat(mu) = overline(x) $.
+== Exponential Distribution
 
-*MLE for $sigma^2$:* $(partial ell) / (partial sigma^2) = - N/(2 sigma^2) + 1 / (2 sigma^4) sum_(i=1)^N (x_i - mu)^2 = 0$ yields:
-$ hat(sigma)^2 = 1/N sum_(i=1)^N (x_i - overline(x))^2 $.
+#block(sticky: true)[For waiting times $x>=0$ with density $lambda exp(-lambda x)$, $lambda>0$,]
 
-=== Exponential Distribution
-Commonly used to model waiting times between events.
+$ ell_n(lambda)=n ln lambda-lambda sum_i x_i, quad
+  U_n(lambda)=n/lambda-sum_i x_i. $
 
-*PDF:* $f(x | lambda) = lambda e^(-lambda x)$ for $x>=0$.
+With positive total waiting time, strict concavity gives
+$hat(lambda)=1/overline(x)$. The estimated *mean* waiting time is
+$overline(x)$, not its reciprocal. If all observations are zero, the
+likelihood increases without bound as the rate increases.
 
-*Log-Likelihood:* $ell(lambda)=N ln lambda - lambda sum_(i=1)^N x_i$.
+== Uniform Distribution
 
-Therefore:
+Use the density $1/theta$ on $[0,theta]$ and zero elsewhere, with $theta>0$.
+For nonnegative observations with $m=max_i x_i>0$,
 
-$ hat(lambda) = N / (sum_(i=1)^N x_i) = 1/ overline(x) $
+$ L_n(theta)=cases(theta^(-n) & "if " theta>=m, 0 & "if " theta<m.) $
 
-=== Uniform Distribution $U(0, theta)$
-A unique case where the support depends on the parameter.
+The feasible branch is strictly decreasing, so $hat(theta)=m$. Dropping
+the support indicator would remove precisely the constraint that determines
+the estimate. The score on the smooth part never vanishes. The closed
+endpoint convention matters for attaining this maximum.
 
-*PDF*: $f(x | theta) = 1 / theta$ for $0 <= x <= theta$.
+= Fisher Information
 
-We use *likelihood* rather than the log-likelihood here: $L(theta) = cases((1/theta)^N "if " max(x_i) <= theta, 0 "otherwise")$
+== Score Function
 
-#note[
-  Since $(1/theta)^N$ is a decreasing function of $theta$, to maximize the likelihood, we must choose the _smallest possible value_ for $theta$ that satisfies the condition $theta >= max(x_i)$.
-]
+For one observation write $s_theta(x)=partial_theta ln f_theta(x)$.
+The score measures the local slope of the log-likelihood. For independent
+observations the sample score $U_n(theta)=sum_i s_theta(X_i)$ adds their
+contributions. A zero sum need not mean that each contribution is zero.
 
-*MLE:* $ hat(theta) = max(x_i) $ The sample maximum.
+== Definition of Fisher Information
 
-= Statistical Inference: Uncertainty and Fisher Information
+The Fisher information in one observation is $I(theta)=EE_theta[s_theta(X)^2]$.
+Squaring prevents positive and negative slopes from canceling. Under the
+conditions below, the mean score is zero, so this second moment is also a variance.
 
-While MLE provides a "point estimate", it is equally important to quantify the uncertainty of this estimate.
+== Information Identity
 
-== Fisher Information
+Assume common positive support and twice
+differentiable densities there. Suppose we may differentiate normalization
+twice under the integral, and all expectations below exist. Local integrable
+bounds on the first two density derivatives are one sufficient justification.
+Use sums for discrete data.
 
-#definition(title: "Fisher Information")[
-  The Fisher Information $I(theta)$ is used to quantify the precision of the parameters given a dataset.
+Since $partial_theta f_theta=f_theta s_theta$, differentiating
+$integral f_theta(x) dif x=1$ gives $EE_theta s_theta(X)=0$. Differentiating
+again gives
 
-  $ I(theta) = -EE_x [ hess ell(theta) ] $<fisher_1>
-  or
-  $ I(theta) = EE_x [ (grad ell(theta))^2 ] $<fisher_2>
-]
+$ 0=integral f_theta(x)(s_theta(x)^2+partial_theta s_theta(x)) dif x. $
 
-The equivalence between @fisher_1 and @fisher_2, as well as the asymptotic normality of MLE, relies on the following *Regularity Conditions (Cramér-Rao Regularity Conditions)*:
+#block(sticky: true)[Consequently the variance of the score equals the expected negative curvature:]
 
-+ *Identifiability*: The parameter is identifiable. That is, if $theta_1 != theta_2$, then the probability density functions are distinct: $f(x; theta_1) != f(x; theta_2)$.
+$ I(theta)=EE_theta[s_theta(X)^2]=-EE_theta[partial_theta^2 ln f_theta(X)]. $
 
-+ *Common Support*: The support of the distribution, $cal(X) = {x | f(x; theta) > 0}$, does not depend on the parameter $theta$.
+== Expected and Observed Fisher Information
 
-+ *Interior Point*: The true parameter value $theta$ lies in the interior of the parameter space $Theta$ (an open interval).
+Independence and zero mean remove cross terms in the squared sample score.
+The *expected sample information* is $n I(theta)$; the *observed information*
+$J_n(theta)=-ell_n''(theta)$ depends on the actual data. For a vector parameter
+replace the squared score by the outer product $s_theta s_theta^top$ and the
+second derivative by the Hessian. The inverse is then a matrix inverse.
 
-+ *Differentiability*: The log-likelihood function $log f(x; theta)$ is at least three times continuously differentiable with respect to $theta$ for all $x$.
+For Bernoulli observations, $s_p(X)=(X-p)/(p(1-p))$, so
+$I(p)=1/(p(1-p))$. For the uniform endpoint, the interior log derivative
+is $-1/theta$ almost surely, not mean zero. The moving boundary invalidates
+the differentiation step. The information identity is not automatic.
 
-+ *Interchangeability (Differentiation under the Integral)*: The operations of differentiation and integration can be interchanged. This implies that the derivatives are bounded by integrable functions.
-  $
-    integral_(-infinity)^(+infinity) grad f(x; theta) dif x = grad integral_(-infinity)^(+infinity) f(x; theta) dif x = 0
-  $<regularity>
+= Asymptotic Properties of the MLE
 
-=== Equivalence
+== Consistency
 
-Obviously, $grad f = f dot grad ln f$.
-Substituting it into @regularity, we get
+Identifiability means distinct parameter values give distinct probability
+laws, not that their densities differ at every point. Consistency means
+$hat(theta)_n arrow.r^p theta_0$: the chance of missing the true value by
+more than any fixed tolerance tends to zero. One sufficient route is a
+well-separated population maximum and uniform convergence of the average
+log-likelihood to its expectation.
 
-$
-         integral f(x;theta) grad ln f(x;theta) dif x & = 0 \
-  integral (grad ln f(x;theta)) dot f(x; theta) dif x & = 0 \
-                             EE_x [ grad ell(theta) ] & = 0
-$<score_expectation>
+== Asymptotic Normality
 
-Thus, @fisher_2 is the _Variance_ of $grad ell(theta)$.
-Intuitively, @fisher_1 represents the expected curvature (second derivative) of the log-likelihood,
-while @fisher_2 represents the expected squared score, which equals the variance of the score function.
-From this perspective, they appear to refer to the same thing.
+Consistency alone does not give a rate. For regular MLE inference we also
+need an interior solution, positive finite
+information and control of local curvature. Under the sufficient conditions
+proved in #link("Asymptotic_Statistics.pdf")[Asymptotic Statistics],
 
-Now, we proceed to prove this mathematically.
-Differentiate both sides of @score_expectation,
-$
-  integral (hess ln f(x;theta)) f(x; theta) + (grad ln f(x;theta)) grad f(x; theta) dif x & = 0 \
-  integral (hess ln f(x;theta)) f(x; theta) + (grad ln f(x;theta)) f(x;theta) (grad ln f(x; theta)) dif x & = 0 \
-  integral (hess ln f(x;theta)) f(x; theta) dif x + integral (grad ln f(x;theta))^2 f(x;theta) dif x & = 0 \
-  EE_x [hess ell(theta)] + EE_x [(grad ell(theta))^2] & = 0 \
-  ==> - EE_x [hess ell(theta)] = EE_x [(grad ell(theta))^2]
-$
+$ sqrt(n)(hat(theta)_n-theta_0) arrow.r^d cal(N)(0,frac(1,I(theta_0))). $
 
-Therefore, the two definitions of Fisher Information are equivalent under the given regularity conditions.
-#h(1fr) $square.filled$
+Here $theta_0$ is the true parameter. This suggests a normal approximation
+with standard error $1/sqrt(n I(theta_0))$ for the unscaled estimator.
+The latter converges to a constant, not to a normal law of fixed positive
+variance. The uniform maximum has a different rate and a one-sided limit.
 
-== Asymptotic Normality of MLE
+= Confidence Intervals
 
-#theorem(title: "Asymptotic Normality of MLE")[
-  Under the regularity conditions, the Maximum Likelihood Estimator $hat(theta)$ satisfies the asymptotic normality:
-  $ sqrt(n)(hat(theta) - theta_0) arrow.r^d cal(N)(0, I(theta_0)^(-1)) $
-]
-This theorem implies that for large $n$, $hat(theta)$ is approximately:
-$ hat(theta) approx cal(N)(theta_0, 1 / (I_n (theta_0))) $
+== Standard Error Estimation
 
-=== Proof: Asymptotic Normality of MLE
+The unknown $theta_0$ cannot appear in a reported standard error. If $I$ is
+continuous at the truth, consistency gives $I(hat(theta)_n) arrow.r^p I(theta_0)$.
+Under local curvature control, $frac(J_n(hat(theta)_n),n)$ has the same limit.
+The second assertion needs more than a pointwise law of large numbers,
+because the evaluation point is random.
 
-Suppose $x_1, x_2, dots, x_n$ are i.i.d. samples from $f(x; theta_0)$, where $theta_0$ is the true parameter.
-Let $ell(theta) = sum_(i=1)^n ln f(x_i; theta)$ be the log-likelihood function.
+#block(sticky: true)[The two plug-in options are]
 
-*Step 1: Score Equation and Taylor Expansion*
+$ hat(op("SE"))_"exp"=1/sqrt(n I(hat(theta)_n)), quad
+  hat(op("SE"))_"obs"=1/sqrt(J_n(hat(theta)_n)). $
 
-The MLE $hat(theta)$ is the solution to the likelihood equation:
-$ grad ell(hat(theta)) = 0 $
+Use a positive information estimate. The observed curvature already sums
+all observations; multiplying it by $n$ again would understate uncertainty.
 
-Applying a first-order Taylor expansion to the score function around the true parameter $theta_0$:
-$
-  underbrace(grad ell(hat(theta)), = 0) approx grad ell(theta_0) + (hat(theta) - theta_0) hess ell(theta_0)
-$
+== Wald Confidence Interval
 
-Rearranging the terms to isolate $(hat(theta) - theta_0)$:
-$
-  hat(theta) - theta_0 approx - frac(grad ell(theta_0), hess ell(theta_0))
-$
+Write $s_n$ for either estimated standard error. Since $s_n$ tends to zero
+in probability, first rescale it. Both information estimates above give
 
-To study the asymptotic behavior, we multiply both sides by $sqrt(n)$:
-$
-  sqrt(n)(hat(theta) - theta_0) approx frac(frac(1, sqrt(n)) grad ell(theta_0), -frac(1, n) hess ell(theta_0))
-$<mle_ratio>
+$ sqrt(n) s_n arrow.r^p frac(1,sqrt(I(theta_0))) > 0. $
 
-*Step 2: Convergence of the Numerator (CLT)*
+The denominator now has a nonzero limit. Combining this with asymptotic
+normality of the numerator by Slutsky's theorem gives
 
-#theorem(title: "Lindeberg-Lévy Central Limit Theorem (CLT)")[
-  Let $X_1, X_2, dots, X_n$ be i.i.d. random variables with $EE[X_i] = mu$ and $op("Var")(X_i) = sigma^2 < infinity$. Then:
-  $ 1/sqrt(n) sum_(i=1)^n (X_i - mu) arrow.r^d cal(N)(0, sigma^2) $
-]
+$ frac(hat(theta)_n-theta_0,s_n)
+  = frac(sqrt(n)(hat(theta)_n-theta_0),sqrt(n) s_n)
+  arrow.r^d cal(N)(0,1). $
 
-The numerator is $frac(1, sqrt(n)) grad ell(theta_0) = frac(1, sqrt(n)) sum_(i=1)^n grad ln f(x_i; theta_0)$.
-Let $s(x_i; theta_0) = grad ln f(x_i; theta_0)$ be the score for a single observation. From our previous derivation of Fisher Information:
+Let $z$ be the
+$1-alpha/2$ standard normal quantile, with $0<alpha<1$. Then
 
-- $EE_X [s(X; theta_0)] = 0$ (Score expectation is zero)
+$ P_(theta_0)(-z <= (hat(theta)_n-theta_0)/s_n <= z) -> 1-alpha. $
 
-- $op("Var")_X (s(X; theta_0)) = EE_X [s(X; theta_0)^2] = I(theta_0)$ (Fisher Information)
+Solving the inequalities for $theta_0$ yields the random Wald interval
 
-By the _Central Limit Theorem (CLT)_, as $n -> infinity$:
-$
-  frac(1, sqrt(n)) sum_(i=1)^n s(x_i; theta_0) arrow.r^d cal(N)(0, I(theta_0))
-$
+$ C_n=[hat(theta)_n-z s_n, hat(theta)_n+z s_n]. $
 
-Substituting definition into this equation, we obtain:
+Across repeated samples the proportion of intervals covering the fixed
+truth approaches $1-alpha$. This does not assign probability $1-alpha$ to
+the fixed parameter after a particular interval has been observed.
 
-$
-  1 / sqrt(n) sum_(i=1)^n grad ln f(x_i; theta_0) arrow.r^d cal(N)(0, I(theta_0))
-$<clt_numerator>
+== Limitations of the Wald Interval
 
-*Step 3: Convergence of the Denominator (LLN)*
+With $k=8$, $n=10$, both information formulas give
+$s_n=sqrt(0.8 dot 0.2/10) approx 0.1265$ at the fit. The nominal 95% Wald
+interval is $0.8 plus.minus 1.96 dot 0.1265$, approximately $[0.552,1.048]$.
+The impossible upper endpoint is a warning about the symmetric approximation.
+At ten successes the naive plug-in variance even vanishes. Clipping cannot
+repair coverage for true probabilities already in $[0,1]$. A score interval
+or inversion of a likelihood-ratio test uses a different acceptance region.
 
-#theorem(title: "Weak Law of Large Numbers (WLLN)")[
-  Let $X_1, X_2, dots, X_n$ be i.i.d. random variables with $EE[X_i] = mu$. Then the sample mean converges in probability to the theoretical mean:
-  $ overline(X)_n = 1/n sum_(i=1)^n X_i arrow.r^p mu $
-]
+= Likelihood Ratio Tests
 
-The denominator is $-frac(1, n) hess ell(theta_0) = -frac(1, n) sum_(i=1)^n hess ln f(x_i; theta_0)$.
+== Neyman–Pearson Lemma
 
-By the _Law of Large Numbers (LLN)_:
-$
-  -frac(1, n) sum_(i=1)^n hess ln f(x_i; theta_0) arrow.r^p EE_X [- hess ln f(X; theta_0)] = I(theta_0)
-$<lln_denominator>
+For two fully specified laws compare $frac(L_n(theta_0),L_n(theta_1))$.
+Rejecting for a small ratio favors the alternative. Among tests with null
+rejection probability at most $alpha$, the likelihood-ratio rule calibrated
+to size $alpha$ maximizes power at that particular alternative; randomization
+at the cutoff may be needed for discrete data @casella2002, Chapter 8.
+This is not a claim of uniform optimality for arbitrary composite alternatives.
 
-*Step 4: Synthesis via Slutsky's Theorem*
+== Generalized Likelihood Ratio Test
 
-#theorem(title: "Slutsky's Theorem")[
-  Let $X_n$ and $Y_n$ be sequences of random variables. If $X_n arrow.r^d X$ and $Y_n arrow.r^p c$ (where $c$ is a constant), then:
+#block(sticky: true)[For a restricted set $Theta_0 subset Theta$, compare the best fits:]
 
-  + $X_n + Y_n arrow.r^d X + c$
+$ Lambda=frac(sup_(theta in Theta_0) L_n(theta),sup_(theta in Theta) L_n(theta)),
+  quad D=-2 ln Lambda. $
 
-  + $X_n Y_n arrow.r^d c X$
+When both maxima exist, $D=2(ell_n(hat(theta))-ell_n(hat(theta)_0))$,
+where $hat(theta)_0$ is the *restricted fit*, not necessarily a known
+parameter. Large values of $D$ indicate a substantial loss of fit under
+the restriction. A rejection threshold requires a reference distribution.
 
-  + $X_n / Y_n arrow.r^d X / c$ (provided $c != 0$)
-]
+== Wilks' Theorem
 
-From @mle_ratio, @clt_numerator, and @lln_denominator, we consider the ratio:
-$
-  sqrt(n)(hat(theta) - theta_0) approx frac(overbrace(1/sqrt(n) sum_i grad ln f(x_i; theta_0), arrow.r^d cal(N)(0, I(theta_0))), underbrace(-1/n sum_i hess ln f(x_i; theta_0), arrow.r^p I(theta_0)))
-$
+Under the null in a regular identifiable fixed-dimensional
+model with nonsingular information and a smooth interior null submodel,
+Wilks' theorem gives $D arrow.r^d chi^2_r$, with
+$r=dim(Theta)-dim(Theta_0)$ @vaart1998, Chapter 16. Boundary points or
+unidentified parameters can invalidate this calibration.
 
-By _Slutsky's Theorem_, since the numerator converges in distribution and the denominator converges in probability to a non-zero constant:
-$
-  sqrt(n)(hat(theta) - theta_0) arrow.r^d frac(cal(N)(0, I(theta_0)), I(theta_0)) = cal(N)(0, 1 / (I(theta_0)))
-$
-#h(1fr) $square.filled$
+For eight successes, testing $p=0.5$ against unrestricted $p$ gives
+$D approx 2 ln(6.87) approx 3.85$ with one restriction. At this small sample size,
+compare with the exact null law: counts at least as extreme by this statistic
+are $0,1,2,8,9,10$, with combined probability $112/1024 approx 0.109$.
+The asymptotic 5% cutoff near $3.84$ would give a different decision.
 
-== Confidence Intervals: The Wald Construction
+= Model Selection
 
-The construction of the Wald interval is not merely a formulaic application but a rigorous progression from the asymptotic normality of the MLE to a practical inferential tool.
+For fits to the same observations with comparable maximized log-likelihoods
+and $k$ free parameters, smaller values are preferred. Both criteria balance
+fit against complexity, but the penalties answer different questions.
 
-=== The Theoretical Foundation
-From the previously proven theorem, we have the asymptotic distribution of the MLE:
-$ sqrt(n)(hat(theta) - theta_0) arrow.r^d cal(N)(0, I(theta_0)^(-1)) $
-This implies that the "standardized" error converges to a standard normal distribution:
-$
-  Z_n = (hat(theta) - theta_0) / sqrt(1 / (n I(theta_0))) arrow.r^d cal(N)(0, 1)
-$
-However, $Z_n$ is not a *statistic* because it depends on the unknown true parameter $theta_0$ within its denominator (the variance).
+== Akaike Information Criterion (AIC)
 
-=== Consistency and Variance Estimation
+$ op("AIC")=-2 ell_n(hat(theta))+2k. $
 
-The theoretical variance of the MLE, $op("Var")(hat(theta)) approx [n I(theta_0)]^(-1)$, depends on the true parameter $theta_0$, which is precisely what we are trying to estimate. To bridge this gap, we rely on the *Consistency of MLE* ($hat(theta) arrow.r^p theta_0$). According to the *Continuous Mapping Theorem*, if $I(theta)$ is a continuous function, then $I(hat(theta))$ is a consistent estimator of $I(theta_0)$.
+AIC estimates relative expected predictive discrepancy @akaike1974.
+The classical $2k$ correction uses the information identity in a regular,
+correctly specified model of fixed dimension. Under misspecification, score
+variance and expected negative curvature can differ, so the correction need
+not be $2k$.
 
-In practice, we use two primary methods to estimate this "precision" of our estimate:
+== Bayesian Information Criterion (BIC)
 
-#note()[
-  Recall that
-  $sqrt(n)(hat(theta) - theta_0) arrow.r^d cal(N)(0, 1 / (I(theta_0)))$.
-  Therefore we have
-  $ hat(theta) arrow.r^d cal(N)(theta_0, [n I(theta_0)]^(-1)) $,
-  which implies $op("Var")(hat(theta)) approx [n I(theta_0)]^(-1)$
-]
+$ op("BIC")=-2 ell_n(hat(theta))+k ln n. $
 
-*Expected Fisher Information (The Plug-in Method)*
+BIC approximates minus twice the log marginal likelihood up to terms bounded
+in probability @schwarz1978. The usual derivation assumes fixed dimension,
+a regular interior optimum with nonsingular information, and a prior density
+continuous and positive near the limiting optimum. For $ln n>2$ its penalty
+per parameter exceeds AIC's. Consistently selecting a true model also
+requires that the candidate set contain one and that competing models be
+distinguishable. Neither criterion is a significance test or a guarantee of
+good fit.
 
-The most direct approach is to calculate the theoretical expectation $I(theta) = -EE_X [hess ln f(X; theta)]$ and evaluate it at the estimated point $hat(theta)$.
+For the next step, read #link("../Probability/Convergence_and_Limit_Theorems.pdf")[Convergence
+and Limit Theorems] and then #link("Asymptotic_Statistics.pdf")[Asymptotic
+Statistics] for the proof behind the Wald approximation.
 
-$ hat(I)_n_"expected" = n I(hat(theta)) $
-
-- *Characteristics*: This represents the average precision we expect to get from a sample of size $n$ under the model $f(x; hat(theta))$.
-- *Usage*: It is used when the expectation is easy to compute analytically (e.g., for exponential or normal distributions).
-
-*Observed Fisher Information (The Curvature Method)*
-
-In many real-world scenarios, the expectation in $I(theta)$ is difficult or impossible to solve. We instead use the *Observed Fisher Information*, denoted as $J(hat(theta))$, which is the negative Hessian of the log-likelihood evaluated at the MLE:
-
-$
-  J(hat(theta)) = - hess ell(hat(theta)) = - sum_(i=1)^n hess ln f(x_i; hat(theta))
-$
-
-- *Mathematical Justification*: By the *Law of Large Numbers*, the average observed curvature converges to the expected curvature:
-  $
-    1/n J(hat(theta)) approx - 1/n sum_(i=1)^n hess ln f(x_i; theta_0) arrow.r^p EE [- hess ln f(X; theta_0)] = I(theta_0)
-  $
-- *Intuition*: $J(hat(theta))$ measures the *actual* sharpness of the likelihood peak for the specific data we collected. If the peak is very sharp (high curvature), $J(hat(theta))$ is large, meaning the data has high "resolving power" for the parameter.
-
-*Defining the Estimated Variance $hat(V)_n$*
-
-Since Fisher Information represents the total "knowledge" or "precision" gained from the data, its *reciprocal* naturally represents the uncertainty or "spread" of our estimate. We define the estimated variance of $hat(theta)$ as:
-
-$
-  hat(V)_n = cases(
-    [n I(hat(theta))]^(-1) & "using Expected Information",
-    [J(hat(theta))]^(-1) & "using Observed Information"
-  )
-$<hatV_defintion>
-
-#note[
-  In computer software (like R or Python's `scipy.optimize`), the *Observed Fisher Information* is the standard choice. When the optimizer finds the maximum, it numerically calculates the Hessian matrix at that peak. The inverse of this negative Hessian is the "Estimated Covariance Matrix," providing the $op("SE")$ for all estimated parameters simultaneously.
-]
-
-=== Derivation of the Confidence Interval
-For a given significance level $alpha$, we seek an interval $[L, U]$ such that $P(L <= theta_0 <= U) = 1 - alpha$. Using the asymptotic pivot $W_n$:
-$
-  P(-z_(alpha \/ 2) <= (hat(theta) - theta_0) / sqrt(hat(V)_n) <= z_(alpha \/ 2)) approx 1 - alpha
-$
-Rearranging the inequalities to isolate $theta_0$:
-$
-  P(hat(theta) - z_(alpha \/ 2) dot sqrt(hat(V)_n) <= theta_0 <= hat(theta) + z_(alpha \/ 2) dot sqrt(hat(V)_n)) approx 1 - alpha
-$
-Thus, the $(1-alpha)$ *Wald Confidence Interval* is defined as:
-$
-  C I_(1-alpha) = [hat(theta) - z_(alpha \/ 2) dot sqrt(hat(V)_n), quad hat(theta) + z_(alpha \/ 2) dot sqrt(hat(V)_n)]
-$
-, where $hat(V)_n$ is defined by @hatV_defintion.
-
-#note[
-  The Wald interval is _asymptotically valid_, meaning its *nominal coverage* $P(theta_0 in C I)$ converges to the target $1-alpha$ as $n arrow.r infinity$.
-
-  In practice, its performance depends on the _quadratic approximation_ of the log-likelihood. If $ell(theta)$ is highly skewed or non-quadratic near the peak (common in small samples), the true coverage probability may significantly deviate from $1-alpha$. In such cases, the *Likelihood Ratio (LR) interval* is often more robust.
-]
-
-= Likelihood Ratio and Model Comparison
-
-#definition(title: "Likelihood Ratio")[
-  The *Likelihood Ratio (LR)* compares the plausibility of two hypotheses, $theta_0$ (null) and $theta_1$ (alternative), given the observed data:
-  $ Lambda(x) = frac(L(theta_0 | x), L(theta_1 | x)) $
-  In many cases, $theta_0$ represents a restricted version of a more general model $theta in Theta$. Then we define the ratio using the supremum:
-  $
-    Lambda(x) = frac(sup_(theta in Theta_0) L(theta | x), sup_(theta in Theta) L(theta | x))
-  $
-]
-
-== The Neyman-Pearson Lemma
-A fundamental result in hypothesis testing states that for a simple hypothesis test, the *likelihood ratio test is the most powerful test*. That is, for a fixed type I error probability ($alpha$), the LR test maximizes the power (1 - type II error).
-
-== Wilks' Theorem and Degrees of Freedom
-In the case of *nested models* (where the null model is a special case of the alternative), as $N -> infinity$, the statistic:
-$ D = -2 ln Lambda = 2 (ell(hat(theta)) - ell(theta_0)) $
-asymptotically follows a Chi-squared ($chi^2$) distribution.
-
-#note[
-  The *degrees of freedom* ($d f$) for this $chi^2$ distribution is the difference in the number of free parameters between the two models: $d f = dim(Theta) - dim(Theta_0)$.
-]
-
-== Model Selection: AIC and BIC
-Maximizing likelihood often favors overly complex models (overfitting). To balance goodness-of-fit and model simplicity, we use Information Criteria:
-
-1. *Akaike Information Criterion (AIC):*
-  $ "AIC" = 2k - 2 ln(hat(L)) $
-2. *Bayesian Information Criterion (BIC):*
-  $ "BIC" = k ln N - 2 ln(hat(L)) $
-
-where $hat(L)$ is the maximum likelihood value, $k$ is the number of parameters, and $N$ is the number of samples.
-
-#note[
-  - *AIC* is generally better for predictive modeling as it focuses on minimizing the information loss.
-  - *BIC* imposes a heavier penalty for parameters as $N$ increases, making it more conservative and better for identifying the "true" model.
-]
+= References
+#bibliography("references.bib", title: none)
