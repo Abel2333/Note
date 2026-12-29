@@ -1,23 +1,63 @@
 # Makefile for Note project
 # Compiles Typst notes into PDFs
 
-.PHONY: all clean mathematics optimization ml deep-learning deepseek guides watch help
+.PHONY: all clean mathematics optimization probability statistics check-math-build ml deep-learning deepseek guides watch help
 
 # Default target: build all notes
 all: mathematics ml deepseek guides
 
 # Build all Mathematics notes
-# Optimization is strict so its failure propagates before legacy loops run.
-mathematics: optimization
+mathematics: optimization probability statistics
 	@echo "Building Mathematics notes..."
-	@mkdir -p build/Mathematics/Statistics build/Mathematics/Analysis
-	@for file in notes/Mathematics/Statistics/*.typ; do \
-		[ -f "$$file" ] && typst compile --root . "$$file" "build/Mathematics/Statistics/$$(basename $$file .typ).pdf" || true; \
-	done
+	@mkdir -p build/Mathematics/Analysis
 	@for file in notes/Mathematics/Analysis/*.typ; do \
 		[ -f "$$file" ] && typst compile --root . "$$file" "build/Mathematics/Analysis/$$(basename $$file .typ).pdf" || true; \
 	done
 	@echo "Mathematics notes built successfully!"
+
+# Required inputs catch accidental deletions; the glob also picks up new notes.
+probability: topic = Probability
+probability: notes/Mathematics/Probability/Convergence_and_Limit_Theorems.typ
+statistics: topic = Statistics
+statistics: notes/Mathematics/Statistics/Estimation_Theory.typ \
+            notes/Mathematics/Statistics/Likelihood.typ \
+            notes/Mathematics/Statistics/Asymptotic_Statistics.typ
+probability statistics:
+	@set -e; \
+	out=build/Mathematics/$(topic); mkdir -p "$$out"; \
+	for file in notes/Mathematics/$(topic)/*.typ; do \
+		typst compile --root . "$$file" "$$out/$$(basename "$$file" .typ).pdf"; \
+	done
+	@echo "$(topic) notes built successfully!"
+
+# A bad first input must not be masked by a later successful compilation.
+check-math-build:
+	@set -eu; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	cp Makefile "$$tmp"; cd "$$tmp"; \
+	for topic in Probability Statistics; do \
+		dir=notes/Mathematics/$$topic; mkdir -p "$$dir"; \
+		for name in Convergence_and_Limit_Theorems Estimation_Theory Likelihood Asymptotic_Statistics; do \
+			echo OK > "$$dir/$$name.typ"; \
+		done; \
+	done; \
+	mkdir -p notes/Mathematics/Optimization; echo OK > notes/Mathematics/Optimization/Lagrangian_Duality.typ; \
+	$(MAKE) -s mathematics; \
+	check_failure() { \
+		for goal in mathematics all; do \
+			if $(MAKE) -s "$$goal" > log 2>&1 || ! grep -Fq "$$1" log || grep -Fq 'Mathematics notes built successfully' log; then \
+				cat log; echo "Expected $$goal to reject $$1"; exit 1; \
+			fi; \
+		done; \
+	}; \
+	for topic in Probability Statistics; do \
+		dir=notes/Mathematics/$$topic; \
+		echo '#invalidFixture' > "$$dir/AAA.typ"; \
+		check_failure invalidFixture; rm "$$dir/AAA.typ"; \
+		case $$topic in Probability) name=Convergence_and_Limit_Theorems;; Statistics) name=Likelihood;; esac; \
+		mv "$$dir/$$name.typ" saved; check_failure "$$name.typ"; mv saved "$$dir/$$name.typ"; \
+	done
+	@echo "Missing-source and compilation failure checks passed."
 
 # Build the Lagrangian-duality note.
 # This target is strict so a broken optimization foundation fails the build.
@@ -72,7 +112,8 @@ guides:
 # Watch for changes and rebuild (requires typst watch)
 watch:
 	@echo "Watching for changes... (Press Ctrl+C to stop)"
-	@echo "Note: This watches only the first Mathematics note. Use 'typst watch <file>' for specific files."
+	@echo "Watching Likelihood only. Use 'typst watch --root . <file>' for other notes."
+	@mkdir -p build/Mathematics/Statistics
 	@typst watch --root . notes/Mathematics/Statistics/Likelihood.typ build/Mathematics/Statistics/Likelihood.pdf
 
 # Clean all build artifacts
@@ -87,6 +128,9 @@ help:
 	@echo "  all         - Build all notes (default)"
 	@echo "  mathematics - Build only Mathematics notes"
 	@echo "  optimization - Build the Lagrangian-duality note"
+	@echo "  probability - Build probability notes"
+	@echo "  statistics  - Build statistics notes"
+	@echo "  check-math-build - Test compilation failure propagation in isolation"
 	@echo "  ml          - Build Machine Learning notes, including Deep Learning foundations"
 	@echo "  deep-learning - Build only general Deep Learning notes"
 	@echo "  deepseek    - Build the DeepSeek note collection"

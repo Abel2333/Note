@@ -15,8 +15,14 @@ Note/
 │   │   ├── Optimization/           # Optimization notes
 │   │   │   ├── Lagrangian_Duality.typ
 │   │   │   └── references.bib
-│   │   ├── Statistics/             # Statistics notes
-│   │   │   └── Likelihood.typ
+│   │   ├── Probability/
+│   │   │   ├── Convergence_and_Limit_Theorems.typ
+│   │   │   └── references.bib
+│   │   ├── Statistics/
+│   │   │   ├── Estimation_Theory.typ
+│   │   │   ├── Likelihood.typ
+│   │   │   ├── Asymptotic_Statistics.typ
+│   │   │   └── references.bib
 │   │   └── Analysis/               # Mathematical analysis notes
 │   │       └── Cauchy-Schwarz_Inequality.typ
 │   └── Machine_Learning/
@@ -80,6 +86,9 @@ make all
 ```nu
 make mathematics  # Build the Mathematics notes
 make optimization # Build the Lagrangian-duality note
+make probability  # Build the convergence and limit theorems note
+make statistics   # Build the three statistical inference notes
+make check-math-build  # Check failure propagation in a temporary fixture
 make ml           # Build Machine Learning notes, including Deep Learning
 make deep-learning  # Build only general Deep Learning notes
 make deepseek     # Build the DeepSeek study collection
@@ -111,8 +120,9 @@ Build it directly with Nushell:
 make optimization
 ```
 
-`make mathematics` and `make all` run this strict target before the legacy
-Mathematics loops.
+`make mathematics` and `make all` require Optimization, Probability and
+Statistics to compile successfully. Build all three before following links
+between their PDFs; keep the directory layout under `build/Mathematics/`.
 
 ### Optional Lagrangian-Duality Figure Maintenance
 
@@ -161,7 +171,7 @@ The collection is also included in `make all`. The notes use an as-of date of 20
 ```bash
 make watch         # Auto-rebuild on changes (default file)
 # Or watch a specific file:
-typst watch notes/Mathematics/Statistics/Likelihood.typ build/output.pdf
+typst watch --root . notes/Mathematics/Statistics/Likelihood.typ build/Mathematics/Statistics/Likelihood.pdf
 ```
 
 ### Clean Build Directory
@@ -235,9 +245,14 @@ Refer to `guides/Expression.typ` for a comprehensive guide on writing mathematic
 
 - **[Lagrangian Duality](notes/Mathematics/Optimization/Lagrangian_Duality.typ)**: Constrained minimization, weak and strong duality, Slater's condition, KKT certificates, recovery limits, and the fixed-score MoE assignment dual.
 
-#### Statistics
+#### Probability and Statistics
 
-- **Likelihood**: Maximum Likelihood Estimation (MLE), log-likelihood, Fisher Information, model comparison
+Follow one estimator from a finite sample to a confidence interval:
+
+1. [Estimation Theory](notes/Mathematics/Statistics/Estimation_Theory.typ): compare estimators by bias and risk. Return to sufficiency and information bounds after step 2.
+2. [Likelihood](notes/Mathematics/Statistics/Likelihood.typ): construct an MLE, check boundaries, and use information for Wald intervals and model comparison.
+3. [Convergence and Limit Theorems](notes/Mathematics/Probability/Convergence_and_Limit_Theorems.typ): learn which limit operations justify the approximations. Start here if you already know likelihood.
+4. [Asymptotic Statistics](notes/Mathematics/Statistics/Asymptotic_Statistics.typ): prove consistency and asymptotic normality under explicit assumptions, then see why a uniform endpoint behaves differently.
 
 #### Analysis
 
